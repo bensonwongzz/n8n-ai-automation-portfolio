@@ -1,0 +1,659 @@
+﻿{
+  "name": "Project 8 - Workflow Monitoring and Failure Alert v0.1{   \"nodes\": [     {       \"parameters\": {         \"jsCode\": \"const aiMess",
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "const aiMessage = $json.choices?.[0]?.message?.content || '';\n\nconst cleaned = aiMessage\n  .replace(/```json/g, '')\n  .replace(/```/g, '')\n  .trim();\n\nlet parsed;\n\ntry {\n  parsed = JSON.parse(cleaned);\n} catch (e) {\n  parsed = {\n    category: 'parse_error',\n    priority: 'unknown',\n    sentiment: 'unknown',\n    action: 'AI 杩斿洖鍐呭涓嶆槸鍚堟硶 JSON锛岄渶瑕佹鏌?Prompt 鎴栨ā鍨嬭緭鍑恒€?,\n    reply_draft: cleaned\n  };\n}\n\n// 娉ㄦ剰锛氳繖閲岀殑鑺傜偣鍚嶅繀椤诲拰浣犵殑鑺傜偣鍚嶅瓧瀹屽叏涓€鑷碶nconst original = $('Code - Validate and Normalize Input').first().json;\n\nconst categoryMap = {\n  order_issue: '璁㈠崟闂',\n  refund_request: '閫€娆捐姹?,\n  product_question: '浜у搧鍜ㄨ',\n  technical_issue: '鎶€鏈棶棰?,\n  complaint: '瀹㈡埛鎶曡瘔',\n  other: '鍏朵粬',\n  parse_error: '瑙ｆ瀽澶辫触',\n\n  // 鍏煎 DeepSeek 鍋跺皵鐩存帴杩斿洖涓枃\n  '璁㈠崟闂': '璁㈠崟闂',\n  '閫€娆捐姹?: '閫€娆捐姹?,\n  '浜у搧鍜ㄨ': '浜у搧鍜ㄨ',\n  '鎶€鏈棶棰?: '鎶€鏈棶棰?,\n  '瀹㈡埛鎶曡瘔': '瀹㈡埛鎶曡瘔',\n  '鍏朵粬': '鍏朵粬'\n};\n\nconst priorityMap = {\n  high: '楂?,\n  medium: '涓?,\n  low: '浣?,\n  unknown: '鏈煡'\n};\n\nconst sentimentMap = {\n  angry: '鎰ゆ€?,\n  negative: '璐熼潰',\n  neutral: '涓€?,\n  positive: '姝ｉ潰',\n  unknown: '鏈煡',\n\n  // 鍏煎涓枃杈撳嚭\n  '鎰ゆ€?: '鎰ゆ€?,\n  '璐熼潰': '璐熼潰',\n  '涓€?: '涓€?,\n  '姝ｉ潰': '姝ｉ潰'\n};\n\nconst category = parsed.category || 'other';\nconst priority = parsed.priority || 'unknown';\nconst sentiment = parsed.sentiment || 'unknown';\n\nreturn [\n  {\n    json: {\n      customer_name: original.customer_name,\n      customer_email: original.customer_email,\n      feedback_text: original.feedback_text,\n      source: original.source,\n      received_at_iso: original.received_at_iso,\n      received_at_cn: original.received_at_cn,\n\n      category,\n      priority,\n      sentiment,\n      action: parsed.action || '',\n      reply_draft: parsed.reply_draft || '',\n\n      category_cn: categoryMap[category] || category,\n      priority_cn: priorityMap[priority] || priority,\n      sentiment_cn: sentimentMap[sentiment] || sentiment\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        -112
+      ],
+      "id": "9a4a244b-0e73-4b32-bd15-a092ed539889",
+      "name": "Output Sanitization"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "25ce8df1-4960-4f35-a429-02cb2a14ba1f",
+              "leftValue": "={{ $json.priority }}",
+              "rightValue": "=high",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        -112
+      ],
+      "id": "d8fd3c19-355c-42a9-9e61-d1ccf1950430",
+      "name": "IF - Is High Priority?"
+    },
+    {
+      "parameters": {
+        "fromEmail": "13410593687@163.com",
+        "toEmail": "13410593687@163.com",
+        "subject": "=銆愰珮浼樺厛绾у鎴峰弽棣堛€憑{$json.category_cn}} - {{$json.customer_name}}",
+        "emailFormat": "text",
+        "text": "=楂樹紭鍏堢骇瀹㈡埛鍙嶉鎻愰啋\n\n瀹㈡埛濮撳悕锛歕n{{$json.customer_name}}\n\n瀹㈡埛閭锛歕n{{$json.customer_email}}\n\n鍘熷鍙嶉锛歕n{{$json.feedback_text}}\n\nAI 鍒嗙被锛歕n{{$json.category_cn}}\n\n浼樺厛绾э細\n{{$json.priority_cn}}\n\n鎯呯华锛歕n{{$json.sentiment_cn}}\n\n寤鸿澶勭悊鍔ㄤ綔锛歕n{{$json.action}}\n\n瀹㈡湇鍥炲鑽夌锛歕n{{$json.reply_draft}}\n\n---\n鏈偖浠剁敱 n8n 鑷姩鍙戦€併€俓n椤圭洰锛歅roject 6 - Webhook Authentication and Error Handling v0.1",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        224,
+        -208
+      ],
+      "id": "fee1923d-b630-4f2d-8642-0d791b0233cd",
+      "name": "Send High Priority Alert",
+      "webhookId": "991a2230-c1e5-4748-be51-319e9f369f70",
+      "credentials": {
+        "smtp": {
+          "id": "y6vFi20soo5vzSzZ",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://open.feishu.cn/open-apis/bitable/v1/apps/YOUR_FEISHU_APP_TOKEN/tables/YOUR_FEISHU_NORMAL_FEEDBACK_TABLE_ID/records' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$json.tenant_access_token}}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ \n{\n  fields: {\n    created_at: $('Code - Validate and Normalize Input').item.json.received_at_cn,\n    customer_name: $(\"Output Sanitization\").item.json.customer_name,\n    customer_email: $(\"Output Sanitization\").item.json.customer_email,\n    feedback_text: $(\"Output Sanitization\").item.json.feedback_text,\n    category: $(\"Output Sanitization\").item.json.category,\n    category_cn: $(\"Output Sanitization\").item.json.category_cn,\n    priority: $(\"Output Sanitization\").item.json.priority,\n    priority_cn: $(\"Output Sanitization\").item.json.priority_cn,\n    sentiment: $(\"Output Sanitization\").item.json.sentiment,\n    sentiment_cn: $(\"Output Sanitization\").item.json.sentiment_cn,\n    action: $(\"Output Sanitization\").item.json.action,\n    reply_draft: $(\"Output Sanitization\").item.json.reply_draft\n  }\n} \n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        448,
+        -16
+      ],
+      "id": "cf6ea994-0ec4-41a2-9fe6-33f91fe9ef7f",
+      "name": "Feishu Bitable - Log Normal Feedback"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://open.feishu.cn/open-apis/auth/v3/tenant_access_token/internal",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n  {\n    app_id: $env.FEISHU_APP_ID,\n    app_secret: $env.FEISHU_APP_SECRET\n  }\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        224,
+        -16
+      ],
+      "id": "99dec341-6eb8-4eaf-b10e-cf35c1e5aab4",
+      "name": "Get Tenant Access Token"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.deepseek.com/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.DEEPSEEK_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n{\n  model: \"deepseek-chat\",\n  messages: [\n    {\n      role: \"system\",\n      content: `浣犳槸涓€涓鎴峰弽棣堝垎娴佸姪鎵嬨€俓n\n璇锋牴鎹鎴峰弽棣堝垽鏂互涓嬪瓧娈碉細\n- category\n- priority\n- sentiment\n- action\n- reply_draft\n\n蹇呴』鍙繑鍥?JSON銆俓n涓嶈杩斿洖 markdown銆俓n涓嶈杩斿洖瑙ｉ噴銆俓n涓嶈浣跨敤 \\`\\`\\`json 浠ｇ爜鍧椼€俓n\n瀛楁瑙勫垯锛歕ncategory 鍙兘浣跨敤浠ヤ笅鑻辨枃鍊间箣涓€锛歕norder_issue, refund_request, product_question, technical_issue, complaint, other\n\npriority 鍙兘浣跨敤浠ヤ笅鑻辨枃鍊间箣涓€锛歕nhigh, medium, low\n\nsentiment 鍙兘浣跨敤浠ヤ笅鑻辨枃鍊间箣涓€锛歕nangry, negative, neutral, positive\n\naction 浣跨敤绠€鐭腑鏂囪鏄庛€俓nreply_draft 浣跨敤涓枃锛屽啓涓€娈靛彲浠ュ洖澶嶅鎴风殑璇濄€俓n\n杩斿洖鏍煎紡蹇呴』涓ユ牸绫讳技锛歕n{\n  \"category\": \"order_issue\",\n  \"priority\": \"high\",\n  \"sentiment\": \"angry\",\n  \"action\": \"浼樺厛澶勭悊瀹㈡埛璁㈠崟闂\",\n  \"reply_draft\": \"  xxxxxx銆俓"\n}`\n    },\n    {\n      role: \"user\",\n      content:\n        \"瀹㈡埛濮撳悕锛歕" + $json.customer_name + \"\\n\" +\n        \"瀹㈡埛閭锛歕" + $json.customer_email + \"\\n\" +\n        \"瀹㈡埛鍙嶉锛歕" + $json.feedback_text\n    }\n  ],\n  temperature: 0.2\n}\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -672,
+        -16
+      ],
+      "id": "f1e4ccfc-defa-41e9-a9a9-e9d26340aa12",
+      "name": "DeepSeek",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "3d191914-b5f2-4b87-be25-cb9cb2623761",
+              "leftValue": "={{ $json.is_valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -896,
+        80
+      ],
+      "id": "921caa8a-cc4d-49fc-b657-1b6d2a3bac92",
+      "name": "IF - Is Valid Request?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{\n  {\n    success: false,\n    error_code: $json.error_code,\n    error_message: $json.error_message,\n    received_at_cn: $json.received_at_cn\n  }\n}}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        -224,
+        368
+      ],
+      "id": "a6f3fbac-dbc2-4c42-ad7d-10d4443e8536",
+      "name": "Respond to Webhook - Error"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "customer-feedback",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1344,
+        80
+      ],
+      "id": "d14c9d30-510e-4690-a7c0-29d0dd1c572e",
+      "name": "Using Respond to Webhook Node",
+      "webhookId": "68d32594-bc40-44fe-ae61-794714ced71f"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{\n  {\n    success: true,\n    message: \"瀹㈡埛鍙嶉宸插鐞嗭紝鏅€氬弽棣堝凡璁板綍鍒伴涔﹀缁磋〃鏍笺€俓",\n    route: \"normal_feedback_feishu\",\n    customer_name: $(\"Code - Validate and Normalize Input\").first().json.customer_name,\n    received_at_cn: $(\"Code - Validate and Normalize Input\").first().json.received_at_cn\n  }\n}}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        672,
+        -16
+      ],
+      "id": "df243760-df88-4def-bfcb-e305fbda3c39",
+      "name": "Respond to Webhook - Success Normal"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{\n  {\n    success: true,\n    message: \"瀹㈡埛鍙嶉宸插鐞嗭紝楂樹紭鍏堢骇鎻愰啋閭欢宸插彂閫併€俓",\n    route: \"high_priority_email\",\n    customer_name: $(\"Code - Validate and Normalize Input\").first().json.customer_name,\n    received_at_cn: $(\"Code - Validate and Normalize Input\").first().json.received_at_cn\n  }\n}}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        448,
+        -208
+      ],
+      "id": "3a350a04-ba53-4cdd-aa89-bc41bada6141",
+      "name": "Respond to Webhook - Success High"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://open.feishu.cn/open-apis/auth/v3/tenant_access_token/internal",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n  {\n    app_id: $env.FEISHU_APP_ID,\n    app_secret: $env.FEISHU_APP_SECRET\n  }\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -672,
+        368
+      ],
+      "id": "52050483-d45c-49c5-8454-124ccb5cb4e6",
+      "name": "Get Tenant Access Token - Error Log"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://open.feishu.cn/open-apis/bitable/v1/apps/YOUR_FEISHU_APP_TOKEN/tables/YOUR_FEISHU_ERROR_LOG_TABLE_ID/records' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.tenant_access_token }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n  {\n    fields: {\n      \"閿欒浠ｇ爜\": $(\"Code - Validate and Normalize Input\").first().json.error_code,\n      \"閿欒淇℃伅\": $(\"Code - Validate and Normalize Input\").first().json.error_message,\n      \"瀹㈡埛鍚嶇О\": $(\"Code - Validate and Normalize Input\").first().json.customer_name,\n      \"瀹㈡埛閭\": $(\"Code - Validate and Normalize Input\").first().json.customer_email,\n      \"鍙嶉鍐呭\": $(\"Code - Validate and Normalize Input\").first().json.feedback_text,\n      \"瀵嗛挜鏄惁姝ｇ‘\": String($(\"Code - Validate and Normalize Input\").first().json.api_key_valid),\n      \"鎺ユ敹鏃堕棿\": $(\"Code - Validate and Normalize Input\").first().json.received_at_cn,\n      \"ISO鏃堕棿\": $(\"Code - Validate and Normalize Input\").first().json.received_at_iso\n    }\n  }\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -448,
+        368
+      ],
+      "id": "3bb4095d-9bed-477d-9e9f-45962a168a9f",
+      "name": "Feishu Bitable - Log Error Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const deepseekOutput = $json;\n\n// 浠庡墠闈㈢殑鏍￠獙/鏍囧噯鍖栬妭鐐瑰彇鍥炲師濮嬪鎴蜂俊鎭痋nlet requestContext = {};\n\ntry {\n  requestContext = $('Code - Validate and Normalize Input').first().json;\n} catch (e) {\n  requestContext = {};\n}\n\nconst error = deepseekOutput.error || {};\n\nfunction formatChinaTime(date) {\n  return new Intl.DateTimeFormat('zh-CN', {\n    timeZone: 'Asia/Shanghai',\n    year: 'numeric',\n    month: '2-digit',\n    day: '2-digit',\n    hour: '2-digit',\n    minute: '2-digit',\n    second: '2-digit',\n    hour12: false\n  }).format(date).replace(/\\//g, '/');\n}\n\nconst now = new Date();\n\nconst receivedAtIso = requestContext.received_at_iso || now.toISOString();\nconst receivedAtCn = requestContext.received_at_cn || formatChinaTime(now);\n\nreturn [\n  {\n    json: {\n      // 绯荤粺鍐呴儴瀛楁\n      error_type: 'SYSTEM_ERROR',\n      error_source: 'DeepSeek API',\n      error_code: 'DEEPSEEK_REQUEST_FAILED',\n      error_message: error.message || 'DeepSeek request failed',\n      error_name: error.name || 'UnknownError',\n\n      customer_name: requestContext.customer_name || '',\n      customer_email: requestContext.customer_email || '',\n      feedback_text: requestContext.feedback_text || '',\n\n      received_at_iso: receivedAtIso,\n      received_at_cn: receivedAtCn,\n\n      // 闈㈠悜浜虹湅鐨勪腑鏂囧睍绀哄瓧娈礬n      display_error_type: '绯荤粺閿欒',\n      display_error_source: 'DeepSeek AI 鎺ュ彛',\n      display_error_code: 'DEEPSEEK_REQUEST_FAILED',\n      display_error_message: 'DeepSeek AI 鎺ュ彛璇锋眰澶辫触锛屽鎴峰弽棣堝凡閫氳繃閴存潈锛屼絾 AI 鍒嗘瀽闃舵澶辫触銆?,\n      display_status: '寰呮帓鏌?,\n\n      alert_title: '绯荤粺閿欒锛欴eepSeek 璇锋眰澶辫触',\n      alert_message: '瀹㈡埛鍙嶉宸查€氳繃閴存潈锛屼絾 DeepSeek AI 鎺ュ彛璇锋眰澶辫触锛寃orkflow 宸茶繘鍏ョ郴缁熼敊璇鐞嗗垎鏀€?\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        176
+      ],
+      "id": "2557be97-8e72-4978-862b-16b863c63362",
+      "name": "Code - Build System Error Log"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://open.feishu.cn/open-apis/auth/v3/tenant_access_token/internal",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n  {\n    app_id: $env.FEISHU_APP_ID,\n    app_secret: $env.FEISHU_APP_SECRET\n  }\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        0,
+        176
+      ],
+      "id": "69a35654-3bf2-4437-8ce5-ae93ae0200b3",
+      "name": "Get Tenant Access Token - System Error"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://open.feishu.cn/open-apis/bitable/v1/apps/YOUR_FEISHU_APP_TOKEN/tables/YOUR_FEISHU_ERROR_LOG_TABLE_ID/records' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.tenant_access_token }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n{\n  fields: {\n    \"閿欒绫诲瀷\": $(\"Code - Build System Error Log\").first().json.display_error_type,\n    \"閿欒鏉ユ簮\": $(\"Code - Build System Error Log\").first().json.display_error_source,\n    \"閿欒浠ｇ爜\": $(\"Code - Build System Error Log\").first().json.display_error_code,\n    \"閿欒淇℃伅\": $(\"Code - Build System Error Log\").first().json.display_error_message,\n    \"瀹㈡埛鍚嶇О\": $(\"Code - Build System Error Log\").first().json.customer_name,\n    \"瀹㈡埛閭\": $(\"Code - Build System Error Log\").first().json.customer_email,\n    \"鍙嶉鍐呭\": $(\"Code - Build System Error Log\").first().json.feedback_text,\n    \"鎺ユ敹鏃堕棿\": $(\"Code - Build System Error Log\").first().json.received_at_cn,\n    \"澶勭悊鐘舵€乗": $(\"Code - Build System Error Log\").first().json.display_status\n  }\n}\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        224,
+        176
+      ],
+      "id": "3d2afe0e-0c2d-4d93-bcda-f9d2b4079817",
+      "name": "Feishu Bitable - Log System Error"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Project 6 - Validate and Normalize Webhook Input\n// Authentication = 閴存潈\n// Validation = 鏍￠獙\n// Normalize = 鏍囧噯鍖朶n\nconst VALID_API_KEY = $env.PROJECT_API_KEY;\n\nconst body = $json.body ?? $json;\n\nconst now = new Date();\n\nconst received_at_iso = now.toISOString();\nconst received_at_cn = now.toLocaleString('zh-CN', {\n  timeZone: 'Asia/Shanghai',\n  year: 'numeric',\n  month: '2-digit',\n  day: '2-digit',\n  hour: '2-digit',\n  minute: '2-digit',\n  second: '2-digit',\n  hour12: false,\n});\n\nif (!VALID_API_KEY) {\n  return [\n    {\n      json: {\n        is_valid: false,\n        error_code: 'SERVER_CONFIG_ERROR',\n        error_message: '绯荤粺閰嶇疆閿欒锛歅ROJECT_API_KEY 鏈缃?,\n        received_at_iso: new Date().toISOString(),\n        received_at_cn: new Date().toLocaleString('zh-CN', {\n          timeZone: 'Asia/Shanghai',\n          hour12: false,\n        }),\n      },\n    },\n  ];\n}\n\nconst inputApiKey = body.api_key;\n\nif (!inputApiKey) {\n  return [\n    {\n      json: {\n        is_valid: false,\n        error_code: 'AUTH_MISSING',\n        error_message: '缂哄皯 api_key',\n        received_at_iso,\n        received_at_cn,\n      },\n    },\n  ];\n}\n\nif (inputApiKey !== VALID_API_KEY) {\n  return [\n    {\n      json: {\n        is_valid: false,\n        error_code: 'AUTH_INVALID',\n        error_message: 'api_key 閿欒',\n        received_at_iso,\n        received_at_cn,\n      },\n    },\n  ];\n}\n\nif (!body.feedback_text || String(body.feedback_text).trim() === '') {\n  return [\n    {\n      json: {\n        is_valid: false,\n        error_code: 'MISSING_FEEDBACK_TEXT',\n        error_message: '缂哄皯 feedback_text',\n        received_at_iso,\n        received_at_cn,\n      },\n    },\n  ];\n}\n\nreturn [\n  {\n    json: {\n      is_valid: true,\n      customer_name: body.customer_name || '鏈煡瀹㈡埛',\n      customer_email: body.customer_email || '',\n      feedback_text: String(body.feedback_text).trim(),\n      received_at_iso,\n      received_at_cn,\n    },\n  },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1120,
+        80
+      ],
+      "id": "b835ee3f-f9cf-4d34-b2dd-9cf9b2c370b5",
+      "name": "Code - Validate and Normalize Input"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{\n{\n  success: false,\n  error_type: $(\"Code - Build System Error Log\").first().json.error_type,\n  error_code: $(\"Code - Build System Error Log\").first().json.error_code,\n  message: \"绯荤粺鏆傛椂鏃犳硶瀹屾垚 AI 鍒嗘瀽锛岃绋嶅悗閲嶈瘯銆傞敊璇凡璁板綍銆俓",\n  received_at: $(\"Code - Build System Error Log\").first().json.received_at_cn\n}\n}}",
+        "options": {
+          "responseCode": 502
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        448,
+        176
+      ],
+      "id": "6de3a642-d910-43ca-8d26-0d36154629e6",
+      "name": "Respond to Webhook - System Error"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "e823e54e-3a70-4c73-9668-416429a3c746",
+              "leftValue": "={{ $json.object || '' }}",
+              "rightValue": "chat.completion",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -448,
+        -16
+      ],
+      "id": "58bd8c94-fbb7-44e5-8c18-31acb8c19c02",
+      "name": "IF - Is DeepSeek Success?"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Output Sanitization": {
+      "main": [
+        [
+          {
+            "node": "IF - Is High Priority?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Is High Priority?": {
+      "main": [
+        [
+          {
+            "node": "Send High Priority Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Tenant Access Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send High Priority Alert": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook - Success High",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Feishu Bitable - Log Normal Feedback": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook - Success Normal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Tenant Access Token": {
+      "main": [
+        [
+          {
+            "node": "Feishu Bitable - Log Normal Feedback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeepSeek": {
+      "main": [
+        [
+          {
+            "node": "IF - Is DeepSeek Success?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Is Valid Request?": {
+      "main": [
+        [
+          {
+            "node": "DeepSeek",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Tenant Access Token - Error Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Using Respond to Webhook Node": {
+      "main": [
+        [
+          {
+            "node": "Code - Validate and Normalize Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Tenant Access Token - Error Log": {
+      "main": [
+        [
+          {
+            "node": "Feishu Bitable - Log Error Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Feishu Bitable - Log Error Request": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook - Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Build System Error Log": {
+      "main": [
+        [
+          {
+            "node": "Get Tenant Access Token - System Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Tenant Access Token - System Error": {
+      "main": [
+        [
+          {
+            "node": "Feishu Bitable - Log System Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Feishu Bitable - Log System Error": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook - System Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Validate and Normalize Input": {
+      "main": [
+        [
+          {
+            "node": "IF - Is Valid Request?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Is DeepSeek Success?": {
+      "main": [
+        [
+          {
+            "node": "Output Sanitization",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code - Build System Error Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "1a97fa48-91e5-4ed3-aba4-65cf739c69f1",
+  "meta": {
+    "instanceId": "ded211f70241671a78512221587c1364be43d1b0264065e67c43736ba4df7a37"
+  },
+  "id": "qUXELN9BJxYaOOuB",
+  "tags": []
+}
